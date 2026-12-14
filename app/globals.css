@@ -1,0 +1,125 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-midnight: #101820;
+  --color-gold: #c6a36a;
+  --color-ivory: #f4ebdd;
+  --color-puja-red: #a52a2a;
+  --color-deep-green: #243b2d;
+  --color-amber: #e9a84b;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+html {
+  background-color: #101820;
+  color: #f4ebdd;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(198, 163, 106, 0.45) #101820;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+body {
+  background-color: #101820;
+  color: #f4ebdd;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom thin editorial scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b1117;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(198, 163, 106, 0.42);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(233, 168, 75, 0.72);
+}
+
+/* Editorial Hairline Panels — restrained, film-title aesthetics */
+.editorial-panel {
+  background: linear-gradient(
+    145deg,
+    rgba(16, 24, 32, 0.84) 0%,
+    rgba(11, 17, 23, 0.9) 100%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(198, 163, 106, 0.24);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.editorial-panel-light {
+  background: rgba(16, 24, 32, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(244, 235, 221, 0.14);
+}
+
+.gold-rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(198, 163, 106, 0) 0%,
+    rgba(198, 163, 106, 0.7) 35%,
+    rgba(233, 168, 75, 0.85) 50%,
+    rgba(198, 163, 106, 0.7) 65%,
+    rgba(198, 163, 106, 0) 100%
+  );
+}
+
+/* Film grain subtle overlay (CSS noise SVG, zero external assets) */
+.film-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(16, 24, 32, 0) 52%,
+    rgba(8, 12, 17, 0.62) 100%
+  );
+}
+
+/* Scrollbar hiding for horizontal mobile strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
