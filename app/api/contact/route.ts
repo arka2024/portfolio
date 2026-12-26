@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
-import { promises as fs } from "node:fs";
-import path from "node:path";
 import { PORTFOLIO_DATA } from "@/data/portfolio";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -12,40 +10,8 @@ const MAX_LENGTHS = {
   message: 5000,
 };
 
-interface ContactDispatchRecord {
-  id: string;
-  createdAt: string;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  deliveryMode: "resend" | "smtp" | "local";
-}
-
 function getValue(value: unknown, maxLength: number): string {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
-}
-
-async function saveDispatchRecord(record: ContactDispatchRecord): Promise<boolean> {
-  try {
-    const filePath = path.join(process.cwd(), "data", "dispatches.json");
-    let existing: ContactDispatchRecord[] = [];
-    try {
-      const raw = await fs.readFile(filePath, "utf8");
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        existing = parsed;
-      }
-    } catch {
-      existing = [];
-    }
-    existing.unshift(record);
-    await fs.writeFile(filePath, JSON.stringify(existing.slice(0, 200), null, 2), "utf8");
-    return true;
-  } catch (err) {
-    console.warn("Unable to write local dispatch log:", err);
-    return false;
-  }
 }
 
 export async function POST(request: Request) {
@@ -73,19 +39,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const smtpHost = process.env.SMTP_HOST;
-  const smtpPort = Number(process.env.SMTP_PORT || "587");
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPassword = process.env.SMTP_PASSWORD;
+  const gmailUser = process.env.GMAIL_USER;
+  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
   const recipientEmail =
     process.env.CONTACT_RECIPIENT_EMAIL || PORTFOLIO_DATA.meta.email;
-
-  const dispatchId = `DSP-${Date.now().toString(36).toUpperCase()}`;
-  const mailtoUrl = `mailto:${encodeURIComponent(
-    recipientEmail
-  )}?subject=${encodeURIComponent(`[Portfolio] ${subject}`)}&body=${encodeURIComponent(
-    `From: ${name} (${email})\n\n${message}`
-  )}`;
 
   const resendApiKey = process.env.RESEND_API_KEY;
   if (resendApiKey) {
@@ -113,20 +70,10 @@ export async function POST(request: Request) {
         );
       }
 
-      await saveDispatchRecord({
-        id: dispatchId,
-        createdAt: new Date().toISOString(),
-        name,
-        email,
-        subject,
-        message,
-        deliveryMode: "resend",
-      });
-
+      console.log("Contact form submission:", { name, email, subject, message });
       return NextResponse.json({
         ok: true,
         mode: "resend",
-        dispatchId,
         message: "Email delivered directly!",
       });
     } catch (error) {
@@ -138,48 +85,28 @@ export async function POST(request: Request) {
     }
   }
 
-  // If full SMTP credentials are configured, send email directly via Nodemailer
-  if (smtpHost && smtpUser && smtpPassword) {
-    if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
-      return NextResponse.json(
-        { error: "The SMTP service has an invalid port configuration." },
-        { status: 500 }
-      );
-    }
-
+  if (gmailUser && gmailAppPassword) {
     const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
+      service: "gmail",
       auth: {
-        user: smtpUser,
-        pass: smtpPassword,
+        user: gmailUser,
+        pass: gmailAppPassword,
       },
     });
 
     try {
       await transporter.sendMail({
-        from: smtpUser,
+        from: gmailUser,
         to: recipientEmail,
         replyTo: email,
         subject: `[Portfolio] ${subject}`,
         text: `New message from ${name} (${email})\n\n${message}`,
       });
 
-      await saveDispatchRecord({
-        id: dispatchId,
-        createdAt: new Date().toISOString(),
-        name,
-        email,
-        subject,
-        message,
-        deliveryMode: "smtp",
-      });
-
+      console.log("Contact form submission:", { name, email, subject, message });
       return NextResponse.json({
         ok: true,
         mode: "smtp",
-        dispatchId,
         message: "Email delivered directly!",
       });
     } catch (error) {
@@ -191,29 +118,8 @@ export async function POST(request: Request) {
     }
   }
 
-  // Otherwise store the verified dispatch in the server-side local inbox
-  const saved = await saveDispatchRecord({
-    id: dispatchId,
-    createdAt: new Date().toISOString(),
-    name,
-    email,
-    subject,
-    message,
-    deliveryMode: "local",
-  });
-
-  if (!saved) {
-    return NextResponse.json(
-      { error: "Unable to record dispatch locally. Please email directly." },
-      { status: 500 }
-    );
-  }
-
-  return NextResponse.json({
-    ok: true,
-    mode: "local",
-    dispatchId,
-    mailtoUrl,
-    message: `Dispatch saved (${dispatchId})!`,
-  });
+  return NextResponse.json(
+    { error: "The contact service is not configured yet." },
+    { status: 503 }
+  );
 }
